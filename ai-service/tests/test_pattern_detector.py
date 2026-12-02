@@ -1,4 +1,3 @@
-import pytest
 from app.schemas.insights import InsightGenerationRequest, DailyUsagePoint, PlatformSummary
 from app.services.pattern_detector import detect_behavioral_patterns
 

@@ -133,4 +133,3 @@ describe('Privacy, Data Export & Deletion Tests', () => {
     expect(cleanRes.body.prunedRecords.sessions).toBe(0);
   });
 });
-
