@@ -112,4 +112,3 @@ describe('Device Pairing & Management API Tests', () => {
     expect(postRes.body.pairingCode).toMatch(/^SS-[A-Z0-9]{4}$/);
   });
 });
-
