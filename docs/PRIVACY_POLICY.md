@@ -1,7 +1,7 @@
 # ScrollSense Privacy Policy
 
 **Effective Date:** October 2026  
-**Version:** 1.0.0  
+**Version:** 1.0.1
 **Extension Name:** ScrollSense - Digital Wellbeing for Reels & Shorts  
 
 ---
