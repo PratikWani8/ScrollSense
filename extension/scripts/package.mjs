@@ -56,7 +56,7 @@ async function packageExtension() {
   // 3. Create zip file using cross-platform method
   const isWindows = process.platform === 'win32';
   if (isWindows) {
-    const psCmd = `powershell -Command "Compress-Archive -Path '${distDir}\\*' -DestinationPath '${zipFilePath}' -Force"`;
+    const psCmd = `powershell -NoProfile -Command "$ProgressPreference = 'SilentlyContinue'; Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::CreateFromDirectory('${distDir}', '${zipFilePath}')"`;
     execSync(psCmd, { stdio: 'inherit' });
   } else {
     execSync(`cd "${distDir}" && zip -r "${zipFilePath}" .`, { stdio: 'inherit' });
