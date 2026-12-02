@@ -1,4 +1,3 @@
-import pytest
 from app.schemas.insights import DailyUsagePoint, PlatformSummary
 from app.services.deterministic_analytics import (
     calculate_period_summary,
