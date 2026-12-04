@@ -1,0 +1,50 @@
+# Git & CI
+.git
+.github
+.gitignore
+
+# Dependencies & Build Outputs
+node_modules
+**/node_modules
+dist
+**/dist
+dist-zip
+**/dist-zip
+coverage
+**/.nyc_output
+
+# Environment & Secrets (never bake into images)
+.env
+**/.env
+.env.*
+**/.env.*
+!**/.env.example
+!**/.env.test
+*.pem
+*.key
+
+# Python caches & virtual environments
+__pycache__
+**/__pycache__
+*.py[cod]
+.venv
+**/.venv
+venv
+**/venv
+.pytest_cache
+**/.pytest_cache
+
+# Extension, Tests, Docs, Kubernetes & Local Scripts
+extension
+docs
+k8s
+**/tests
+start-all.ps1
+start-all.bat
+README.md
+SECURITY
+*.log
+.vscode
+.idea
+.DS_Store
+Thumbs.db
