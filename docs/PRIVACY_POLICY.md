@@ -67,9 +67,3 @@ ScrollSense operates under a strict **Zero-Knowledge Privacy Architecture**:
 - **Local Data Reset:** Reset all extension statistics locally at any time from the popup without affecting cloud accounts.
 
 ---
-
-## 7. Contact & Open Source Transparency
-
-ScrollSense is an open-source, privacy-first wellbeing platform. For privacy inquiries or code inspection:
-- **Repository:** https://github.com/scrollsense/scrollsense
-- **Support:** privacy@scrollsense.io
