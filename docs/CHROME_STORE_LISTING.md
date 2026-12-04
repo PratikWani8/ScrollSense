@@ -23,7 +23,7 @@ Productivity / Workflow & Planning
 
 ### Version
 ```text
-1.0.0
+1.0.1
 ```
 
 ### Privacy Policy URL
@@ -118,5 +118,3 @@ To generate the verified distribution `.zip` for upload:
 ```bash
 npm run package:extension
 ```
-Output location:
-`extension/dist-zip/scrollsense-extension-v1.0.0.zip`
