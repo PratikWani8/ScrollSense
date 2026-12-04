@@ -1,5 +1,5 @@
 import json
-from typing import Dict, Any, List
+from typing import Dict, Any
 from app.schemas.insights import InsightGenerationRequest
 from app.services.deterministic_analytics import (
     calculate_period_summary,
