@@ -1,4 +1,4 @@
-from typing import List, Dict, Any
+from typing import List, Dict
 from app.schemas.insights import InsightGenerationRequest
 from app.services.deterministic_analytics import (
     calculate_period_summary,
