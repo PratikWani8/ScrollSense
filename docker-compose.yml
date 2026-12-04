@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # 1. MongoDB Database
   mongodb:
@@ -27,23 +25,24 @@ services:
     container_name: scrollsense-ai-service
     restart: unless-stopped
     ports:
-      - '8000:8000'
+      - '${AI_PORT:-8000}:8000'
     environment:
       - PORT=8000
       - HOST=0.0.0.0
       - LLM_PROVIDER=${LLM_PROVIDER:-fallback}
+      - LLM_MODEL_NAME=${LLM_MODEL_NAME:-gemini-1.5-flash}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - INTERNAL_API_KEY=${INTERNAL_API_KEY:-scrollsense_internal_ai_secret_key}
-      - ALLOWED_ORIGINS=http://localhost:5000,http://backend:5000,http://localhost:5173,http://localhost:80
+      - ALLOWED_ORIGINS=http://localhost:5000,http://backend:5000,http://localhost:5173,http://localhost:3000,http://localhost:8080
     networks:
       - scrollsense-network
     healthcheck:
-      test: ['CMD', 'curl', '-f', 'http://localhost:8000/health']
+      test: ['CMD', 'curl', '-fsS', 'http://localhost:8000/health']
       interval: 20s
       timeout: 5s
       retries: 3
-      start_period: 5s
+      start_period: 10s
 
   # 3. Node.js Express Backend
   backend:
@@ -53,7 +52,7 @@ services:
     container_name: scrollsense-backend
     restart: unless-stopped
     ports:
-      - '5000:5000'
+      - '${BACKEND_PORT:-5000}:5000'
     environment:
       - PORT=5000
       - NODE_ENV=production
@@ -61,7 +60,7 @@ services:
       - MONGODB_URI=mongodb://mongodb:27017/scrollsense
       - JWT_SECRET=${JWT_SECRET:-scrollsense_fallback_secret_key_at_least_16_chars}
       - JWT_EXPIRES_IN=7d
-      - CORS_ORIGIN=http://localhost:5173,http://localhost:3000,http://localhost,http://frontend
+      - CORS_ORIGIN=http://localhost:5173,http://localhost:3000,http://localhost:8080,http://frontend:8080
       - DEVICE_TOKEN_SALT=${DEVICE_TOKEN_SALT:-scrollsense_device_salt_2026}
       - AI_SERVICE_URL=http://ai-service:8000
       - AI_SERVICE_KEY=${INTERNAL_API_KEY:-scrollsense_internal_ai_secret_key}
@@ -73,13 +72,13 @@ services:
     networks:
       - scrollsense-network
     healthcheck:
-      test: ['CMD', 'curl', '-f', 'http://localhost:5000/health']
+      test: ['CMD', 'curl', '-fsS', 'http://localhost:5000/health']
       interval: 20s
       timeout: 5s
       retries: 3
       start_period: 15s
 
-  # 4. React Frontend (Nginx SPA)
+  # 4. React Frontend (Unprivileged Nginx SPA)
   frontend:
     build:
       context: .
@@ -89,14 +88,14 @@ services:
     container_name: scrollsense-frontend
     restart: unless-stopped
     ports:
-      - '3000:80'
+      - '${FRONTEND_PORT:-3000}:8080'
     depends_on:
       backend:
         condition: service_healthy
     networks:
       - scrollsense-network
     healthcheck:
-      test: ['CMD', 'wget', '--quiet', '--tries=1', '--spider', 'http://localhost/']
+      test: ['CMD', 'wget', '--quiet', '--tries=1', '--spider', 'http://localhost:8080/healthz']
       interval: 30s
       timeout: 5s
       retries: 3
