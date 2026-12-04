@@ -1,6 +1,5 @@
 import uuid
 from datetime import datetime, timezone
-from typing import Dict, Any
 from app.config import settings
 from app.schemas.insights import (
     InsightGenerationRequest,
