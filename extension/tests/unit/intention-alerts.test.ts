@@ -176,7 +176,7 @@ describe('Intention Limit Alerts and Extensions', () => {
       intention: {
         type: 'Learning',
         plannedDurationSeconds: 300,
-        committedAt: Date.now() - 310000,
+        setAt: Date.now() - 310000,
         reminderSent: true,
         isExceeded: true,
       },
