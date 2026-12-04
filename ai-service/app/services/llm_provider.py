@@ -33,7 +33,6 @@ class RuleBasedFallbackProvider(BaseLLMProvider):
         comp = prompt_data.get("previousPeriodComparison", {})
         platforms = prompt_data.get("platformDistribution", {})
         adherence = prompt_data.get("goalAdherence", {})
-        patterns = prompt_data.get("detectedHabitPatterns", [])
         goal_min = prompt_data.get("userContext", {}).get("dailyGoalMinutes", 30)
 
         total_min = metrics.get("totalDurationMinutes", 0)
@@ -91,7 +90,7 @@ class RuleBasedFallbackProvider(BaseLLMProvider):
 
         # Recommendations
         recommendations = [
-            f"Set a 20-minute mid-session reminder to create a natural conscious decision boundary.",
+            "Set a 20-minute mid-session reminder to create a natural conscious decision boundary.",
             f"If checking {dominant_platform} during breaks, substitute the final 10 minutes with screen-free hydration or stretching.",
         ]
 
