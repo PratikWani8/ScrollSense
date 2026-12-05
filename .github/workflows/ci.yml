@@ -59,7 +59,7 @@ jobs:
         run: npm --workspace=frontend run build
 
       - name: Upload frontend production build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: frontend-dist
           path: frontend/dist/
@@ -116,7 +116,7 @@ jobs:
           npm run package:extension
 
       - name: Upload Chrome Extension ZIP artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: scrollsense-extension-zip
           path: extension/dist-zip/*.zip
@@ -170,7 +170,7 @@ jobs:
         run: npm run build:backend
 
       - name: Upload backend dist artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: backend-dist
           path: backend/dist/
