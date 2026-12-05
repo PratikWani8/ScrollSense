@@ -1,0 +1,182 @@
+name: CD
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types:
+      - completed
+    branches:
+      - main
+      - develop
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target deployment environment'
+        required: true
+        default: 'production'
+        type: choice
+        options:
+          - production
+          - development
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  determine-target:
+    name: Resolve Deployment Target
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    outputs:
+      environment: ${{ steps.target.outputs.environment }}
+      sha: ${{ steps.target.outputs.sha }}
+      owner: ${{ steps.target.outputs.owner }}
+    steps:
+      - name: Resolve environment and image tag
+        id: target
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TARGET_ENV="${{ inputs.environment }}"
+            SHA="${{ github.sha }}"
+          elif [ "${{ github.event_name }}" = "workflow_run" ]; then
+            BRANCH="${{ github.event.workflow_run.head_branch }}"
+            SHA="${{ github.event.workflow_run.head_sha }}"
+            if [ "$BRANCH" = "develop" ]; then
+              TARGET_ENV="development"
+            else
+              TARGET_ENV="production"
+            fi
+          else
+            TARGET_ENV="production"
+            SHA="${{ github.sha }}"
+          fi
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          echo "environment=$TARGET_ENV" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "owner=$OWNER" >> "$GITHUB_OUTPUT"
+          echo "Target environment: $TARGET_ENV | Commit: $SHA"
+
+  build-and-push:
+    name: Build & Push Docker Images (GHCR)
+    needs: determine-target
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - service: backend
+            dockerfile: backend/Dockerfile
+            build_args: ""
+          - service: frontend
+            dockerfile: frontend/Dockerfile
+            build_args: "VITE_API_URL=/api/v1"
+          - service: ai-service
+            dockerfile: ai-service/Dockerfile
+            build_args: ""
+    outputs:
+      short_sha: ${{ steps.tags.outputs.short_sha }}
+    steps:
+      - name: Checkout target revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.determine-target.outputs.sha }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Prepare short SHA tag
+        id: tags
+        run: |
+          SHORT_SHA=$(echo "${{ needs.determine-target.outputs.sha }}" | cut -c1-7)
+          echo "short_sha=$SHORT_SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ needs.determine-target.outputs.owner }}/scrollsense-${{ matrix.service }}
+          tags: |
+            type=sha,prefix=sha-,format=short
+            type=ref,event=tag
+            type=raw,value=latest,enable=${{ needs.determine-target.outputs.environment == 'production' }}
+            type=raw,value=dev,enable=${{ needs.determine-target.outputs.environment == 'development' }}
+
+      - name: Build and push ${{ matrix.service }} image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: ${{ matrix.build_args }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+  deploy-kubernetes:
+    name: Deploy to Kubernetes
+    needs: [determine-target, build-and-push]
+    runs-on: ubuntu-latest
+    environment: ${{ needs.determine-target.outputs.environment }}
+    steps:
+      - name: Checkout target revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.determine-target.outputs.sha }}
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: 'v1.31.0'
+
+      - name: Check cluster credentials & deploy
+        env:
+          KUBE_CONFIG_DATA: ${{ secrets.KUBE_CONFIG_DATA }}
+          OWNER: ${{ needs.determine-target.outputs.owner }}
+          IMAGE_TAG: sha-${{ needs.build-and-push.outputs.short_sha }}
+        run: |
+          if [ -z "$KUBE_CONFIG_DATA" ]; then
+            echo "::warning::KUBE_CONFIG_DATA secret is not configured for environment '${{ needs.determine-target.outputs.environment }}'. Skipping cluster rollout."
+            echo "### Kubernetes Deployment Skipped" >> "$GITHUB_STEP_SUMMARY"
+            echo "Add base64-encoded kubeconfig as \`KUBE_CONFIG_DATA\` in the **${{ needs.determine-target.outputs.environment }}** GitHub Environment to enable automated rollouts." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          mkdir -p "$HOME/.kube"
+          echo "$KUBE_CONFIG_DATA" | base64 -d > "$HOME/.kube/config"
+          chmod 600 "$HOME/.kube/config"
+
+          kubectl apply -f k8s/namespace.yaml
+          kubectl apply -f k8s/backend/configmap.yaml
+          kubectl apply -f k8s/ai-service/configmap.yaml
+          kubectl apply -f k8s/backend/deployment.yaml -f k8s/backend/service.yaml
+          kubectl apply -f k8s/ai-service/deployment.yaml -f k8s/ai-service/service.yaml
+          kubectl apply -f k8s/frontend/deployment.yaml -f k8s/frontend/service.yaml
+          kubectl apply -f k8s/ingress.yaml -f k8s/hpa.yaml -f k8s/networkpolicy.yaml
+
+          kubectl set image deployment/backend backend="ghcr.io/${OWNER}/scrollsense-backend:${IMAGE_TAG}" -n scrollsense
+          kubectl set image deployment/ai-service ai-service="ghcr.io/${OWNER}/scrollsense-ai-service:${IMAGE_TAG}" -n scrollsense
+          kubectl set image deployment/frontend frontend="ghcr.io/${OWNER}/scrollsense-frontend:${IMAGE_TAG}" -n scrollsense
+
+          kubectl rollout status deployment/backend -n scrollsense --timeout=180s
+          kubectl rollout status deployment/ai-service -n scrollsense --timeout=180s
+          kubectl rollout status deployment/frontend -n scrollsense --timeout=180s
+
+          kubectl get pods,svc -n scrollsense
+
+      - name: Post-deployment health checks
+        if: ${{ secrets.KUBE_CONFIG_DATA != '' }}
+        run: |
+          kubectl run scrollsense-smoke-check --rm -i --restart=Never -n scrollsense \
+            --image=curlimages/curl:8.11.1 -- \
+            sh -c 'curl -fsS http://ai-service:8000/health && curl -fsS http://backend:5000/health && curl -fsS http://frontend:80/healthz'
