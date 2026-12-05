@@ -8,12 +8,15 @@
 </div>
 
 [![Release](https://img.shields.io/github/v/release/PratikWani8/ScrollSense?display_name=tag&label=Release&color=6b34db)](https://github.com/PratikWani8/ScrollSense/releases/latest)&nbsp;
-![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)&nbsp;
+![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)&nbsp;
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)&nbsp;
-![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)&nbsp;
+![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)&nbsp;
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)&nbsp;
 ![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white)&nbsp;
-![Tests](https://img.shields.io/badge/Tests-All%20Passing-success?logo=vitest&logoColor=white)
+[![CI](https://github.com/PratikWani8/ScrollSense/actions/workflows/ci.yml/badge.svg)](https://github.com/PratikWani8/ScrollSense/actions/workflows/ci.yml)&nbsp;
+[![Extension Build](https://github.com/PratikWani8/ScrollSense/actions/workflows/extension-build.yml/badge.svg)](https://github.com/PratikWani8/ScrollSense/actions/workflows/extension-build.yml)&nbsp;
+[![Security Scan](https://github.com/PratikWani8/ScrollSense/actions/workflows/security.yml/badge.svg)](https://github.com/PratikWani8/ScrollSense/actions/workflows/security.yml)&nbsp;
+![Tests](https://img.shields.io/badge/Tests-119%20Passing-success?logo=vitest&logoColor=white)
 
 ---
 
@@ -68,8 +71,13 @@ flowchart LR
 
 ```text
 ScrollSense/
+├── .github/
+│   ├── dependabot.yml           # Automated npm, pip, Docker, and GitHub Actions dependency updates
+│   └── workflows/               # CI, CD (GHCR + K8s), Extension MV3 build/release, Security scans
+├── k8s/                         # Kubernetes manifests (namespace, backend, ai-service, frontend, mongodb, ingress, hpa, networkpolicy)
 ├── package.json                 # npm workspaces & monorepo dev/build/test scripts
 ├── docker-compose.yml           # Full-stack containers (MongoDB, AI, Backend, Frontend)
+├── .dockerignore                # Root container build exclusion rules
 ├── start-all.ps1                # Windows helper to launch AI, Backend, and Frontend dev servers
 ├── .env.example                 # Root Docker/deployment environment template
 ├── extension/                   # Chrome Extension Manifest V3 (TypeScript + Vite)
@@ -86,7 +94,8 @@ ScrollSense/
 │   │   └── package.mjs          # Packages extension/dist into Chrome Web Store .zip
 │   └── tests/                   # 12 Vitest suites (52 tests)
 ├── backend/                     # Node.js + Express + TypeScript + Mongoose REST API
-│   ├── Dockerfile
+│   ├── Dockerfile               # Multi-stage non-root production image
+│   ├── .dockerignore
 │   ├── src/
 │   │   ├── config/              # Zod env validation, MongoDB connection, graceful shutdown
 │   │   ├── middleware/          # JWT auth, hashed X-Device-Token auth, rate limiters, error handler
@@ -95,8 +104,10 @@ ScrollSense/
 │   │   └── services/            # DoomscrollDetectionEngine, aggregation, retention cleanup
 │   └── tests/                   # 8 Vitest/Supertest suites (41 tests)
 ├── frontend/                    # React 18 + Vite + Tailwind + Framer Motion + Recharts
-│   ├── Dockerfile
+│   ├── Dockerfile               # Multi-stage unprivileged Nginx (:8080) production image
+│   ├── .dockerignore
 │   ├── nginx.conf
+│   ├── eslint.config.mjs
 │   ├── public/
 │   │   └── scrollsense_logo.png # Brand logo asset
 │   ├── src/
@@ -106,8 +117,10 @@ ScrollSense/
 │   │   └── pages/               # Landing, Login, Register, Privacy, Overview, Sessions, Analytics, Insights, Goals, Devices, Settings
 │   └── tests/                   # 2 Vitest + Testing Library suites (16 tests)
 ├── ai-service/                  # Python FastAPI Behavioral Analytics & LLM Service
-│   ├── Dockerfile
-│   ├── requirements.txt
+│   ├── Dockerfile               # Multi-stage non-root Python 3.12 runtime image
+│   ├── .dockerignore
+│   ├── requirements.txt         # Pinned runtime dependencies
+│   ├── requirements-dev.txt     # Test & lint tools (pytest, ruff)
 │   ├── app/
 │   │   ├── main.py              # FastAPI app, CORS, health & insights routers
 │   │   ├── config.py            # Pydantic settings (INTERNAL_API_KEY, LLM provider config)
@@ -115,16 +128,17 @@ ScrollSense/
 │   │   └── services/            # Deterministic analytics, pattern detector, prompt builder, providers
 │   └── tests/                   # 4 pytest suites (10 tests)
 └── docs/
+    ├── CI_CD.md                 # GitHub Actions workflows, GHCR, branch protection, release guide
+    ├── DOCKER.md                # Docker multi-stage build architecture & Compose commands
+    ├── KUBERNETES.md            # Kubernetes manifests, Minikube/kind, monitoring, rollback
+    ├── DEPLOYMENT_GUIDE.md      # Production deployment & backup overview
     ├── PRIVACY_POLICY.md        # Zero-knowledge privacy policy
-    ├── CHROME_STORE_LISTING.md  # Chrome Web Store listing & permission justifications
-    └── DEPLOYMENT_GUIDE.md      # Production deployment, Docker, MongoDB Atlas, backup notes
+    └── CHROME_STORE_LISTING.md  # Chrome Web Store listing & permission justifications
 ```
 
 ---
 
 ## Getting Started
-
-## 2. How to Run Locally
 
 ### Prerequisites
 
@@ -223,32 +237,7 @@ npm run build:extension
 
 ---
 
-## 3. Testing & Verification
-
-The monorepo contains **98 automated tests across 24 test suites**, all passing:
-
-```bash
-# Run all tests across Extension, Backend, Frontend, and AI Service (98 tests)
-npm test
-
-# Run individual test suites
-npm run test:extension:run   # 44 tests (detectors, estimation, state machine, sync manager)
-npm run test:backend         # 31 tests (auth, pairing, sync, doomscroll engine, retention, insights)
-npm run test:frontend        # 13 tests (MetricCard, DoomscrollMeter, BreakdownModal, PublicPrivacyPage, etc.)
-npm run test:ai              # 10 tests (health, analytics, pattern detector, internal auth, generator)
-
-# Build all packages
-npm run build
-
-# Package Chrome Extension into store-ready distribution .zip
-npm run package:extension
-# Generates extension/dist-zip/scrollsense-extension-v1.0.0.zip
-```
-
----
-
 ## API Overview
-## 4. Verified Behaviors & Known Boundaries
 
 The Express backend exposes versioned endpoints under `/api/v1`:
 
@@ -299,9 +288,12 @@ npm run package:extension
 - **Non-Diagnostic Tooling:** Habit risk scores, reclaimed-time metrics, and AI insights are reflective wellbeing indicators, not medical or psychological diagnoses.
 - **Platform Scope:** Active extension tracking operates on desktop Chrome for `instagram.com` (Reels) and `youtube.com` (Shorts).
 
-### Additional Documentation
+### DevOps, Privacy & Deployment Documentation
+- [CI/CD & Release Architecture](docs/CI_CD.md)
+- [Docker & Compose Guide](docs/DOCKER.md)
+- [Kubernetes Deployment Guide](docs/KUBERNETES.md)
+- [Production Deployment Overview](docs/DEPLOYMENT_GUIDE.md)
 - [Privacy Policy](docs/PRIVACY_POLICY.md)
 - [Chrome Web Store Listing](docs/CHROME_STORE_LISTING.md)
-- [Deployment Guide](docs/DEPLOYMENT_GUIDE.md)
 
 ---
