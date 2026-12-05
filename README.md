@@ -13,9 +13,6 @@
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)&nbsp;
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)&nbsp;
 ![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white)&nbsp;
-[![CI](https://github.com/PratikWani8/ScrollSense/actions/workflows/ci.yml/badge.svg)](https://github.com/PratikWani8/ScrollSense/actions/workflows/ci.yml)&nbsp;
-[![Extension Build](https://github.com/PratikWani8/ScrollSense/actions/workflows/extension-build.yml/badge.svg)](https://github.com/PratikWani8/ScrollSense/actions/workflows/extension-build.yml)&nbsp;
-[![Security Scan](https://github.com/PratikWani8/ScrollSense/actions/workflows/security.yml/badge.svg)](https://github.com/PratikWani8/ScrollSense/actions/workflows/security.yml)&nbsp;
 ![Tests](https://img.shields.io/badge/Tests-119%20Passing-success?logo=vitest&logoColor=white)
 
 ---
