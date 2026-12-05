@@ -1,5 +1,5 @@
 # Multi-stage production Dockerfile for ScrollSense Backend
-FROM node:22-alpine AS builder
+FROM node:25-alpine AS builder
 
 WORKDIR /app
 
@@ -18,7 +18,7 @@ COPY backend/src ./backend/src
 RUN npm run build --workspace=backend
 
 # Stage 2: Production Runtime
-FROM node:22-alpine AS runner
+FROM node:25-alpine AS runner
 
 WORKDIR /app
 
