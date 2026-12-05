@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: scrollsense-ai-config
+  namespace: scrollsense
+  labels:
+    app: ai-service
+    app.kubernetes.io/part-of: scrollsense
+data:
+  PORT: "8000"
+  HOST: "0.0.0.0"
+  LLM_PROVIDER: "fallback"
+  LLM_MODEL_NAME: "gemini-1.5-flash"
+  TIMEOUT_SECONDS: "10.0"
+  MAX_RETRIES: "2"
+  CACHE_TTL_SECONDS: "3600"
+  ALLOWED_ORIGINS: "http://backend:5000,https://scrollsense.example.com"

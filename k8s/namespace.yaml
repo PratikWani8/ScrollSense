@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: scrollsense
+  labels:
+    app.kubernetes.io/part-of: scrollsense
+    app.kubernetes.io/managed-by: kubectl
