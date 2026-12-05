@@ -1,5 +1,5 @@
 # Multi-stage production Dockerfile for ScrollSense Frontend (Non-Root Nginx)
-FROM node:22-alpine AS builder
+FROM node:25-alpine AS builder
 
 WORKDIR /app
 
