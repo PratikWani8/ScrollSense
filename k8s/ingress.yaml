@@ -1,0 +1,35 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: scrollsense-ingress
+  namespace: scrollsense
+  labels:
+    app.kubernetes.io/part-of: scrollsense
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "4m"
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+spec:
+  ingressClassName: nginx
+  # Uncomment and configure TLS for production custom domain with cert-manager:
+  # tls:
+  #   - hosts:
+  #       - scrollsense.example.com
+  #     secretName: scrollsense-tls
+  rules:
+    - host: scrollsense.example.com
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: backend
+                port:
+                  number: 5000
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80
