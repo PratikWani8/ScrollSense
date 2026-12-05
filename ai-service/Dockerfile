@@ -1,5 +1,5 @@
 # Multi-stage production Dockerfile for ScrollSense AI Microservice
-FROM python:3.12-slim AS builder
+FROM python:3.15-slim AS builder
 
 WORKDIR /build
 
@@ -14,7 +14,7 @@ RUN pip install --no-cache-dir --upgrade pip==25.0.1 \
     && pip install --no-cache-dir -r requirements.txt
 
 # Stage 2: Non-root Runtime
-FROM python:3.12-slim AS runner
+FROM python:3.15-slim AS runner
 
 WORKDIR /app
 
