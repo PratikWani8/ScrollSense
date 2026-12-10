@@ -14,7 +14,7 @@
   "devDependencies": {
     "@types/chrome": "^0.0.306",
     "@types/node": "^22.13.9",
-    "jsdom": "^26.0.0",
+    "jsdom": "^31.0.1",
     "typescript": "^5.7.3",
     "vite": "^6.2.0",
     "vite-plugin-static-copy": "^2.3.0",
